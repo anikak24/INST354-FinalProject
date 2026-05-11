@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Decision Illusionist</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #06060f; color: #e8e0c8;
+  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 100vh; display: flex; justify-content: center;
+  padding: 2.5rem 1rem 5rem; transition: background .7s, color .5s;
+}
+body.sci { background: #f9f9f9; color: #111; }
+#app { max-width: 580px; width: 100%; }
+.screen { display: none; }
+.screen.on { display: block; }
+.curtain { height: 10px; background: #7a1515; border-radius: 4px 4px 0 0; }
+.stage {
+  border: 0.5px solid rgba(200,170,80,.28); border-top: none;
+  border-radius: 0 0 14px 14px; padding: 2.25rem 1.75rem 1.75rem;
+  margin-bottom: 1.25rem;
+}
+.show-label { text-align:center; font-size:11px; color:#c8a040; letter-spacing:.2em; text-transform:uppercase; margin-bottom:.6rem; }
+.show-title { font-size:32px; font-weight:normal; color:#f0e8d0; text-align:center; letter-spacing:1px; margin-bottom:.35rem; }
+.show-sub { font-size:13px; color:#7a6a40; font-style:italic; text-align:center; margin-bottom:1.5rem; }
+.divider { width:40px; height:0.5px; background:rgba(200,170,80,.3); margin:1.25rem auto; }
+.stage-p { font-size:16px; color:#d0c8b0; line-height:1.85; text-align:center; margin-bottom:.6rem; }
+.act-badge { display:inline-block; font-size:11px; color:#c8a040; letter-spacing:.12em; text-transform:uppercase; border:0.5px solid rgba(200,170,80,.35); padding:3px 12px; border-radius:20px; margin-bottom:1rem; }
+.envelope {
+  width:210px; height:135px; background:rgba(200,170,60,.05);
+  border:1px solid rgba(200,170,80,.4); border-radius:4px;
+  margin:1.5rem auto; display:flex; align-items:center;
+  justify-content:center; flex-direction:column; gap:5px; position:relative;
+}
+.env-seal {
+  width:28px; height:28px; background:#7a1515; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; color:#f0e8d0; position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+}
+.env-label { font-size:11px; color:#c8a040; letter-spacing:.15em; text-transform:uppercase; }
+.env-sub { font-size:12px; color:#5a4a28; font-style:italic; }
+.gold-btn {
+  width:100%; padding:.9rem; background:transparent;
+  border:0.5px solid #c8a040; border-radius:8px; cursor:pointer;
+  font-family:Georgia,serif; font-size:15px; color:#c8a040;
+  letter-spacing:.5px; transition:all .15s; margin-top:.25rem;
+}
+.gold-btn:hover { background:rgba(200,170,60,.1); }
+.choice-row { display:flex; gap:12px; margin:1.25rem 0; }
+.choice-btn {
+  flex:1; padding:1rem; background:transparent;
+  border:0.5px solid rgba(200,170,80,.35); border-radius:10px;
+  cursor:pointer; font-family:Georgia,serif; font-size:14px;
+  color:#d8d0b8; text-align:center; transition:all .15s; line-height:1.4;
+}
+.choice-btn:hover { background:rgba(200,170,60,.1); border-color:#c8a040; color:#f0e8d0; }
+#triangle-wrap { text-align:center; margin:.5rem 0 1.25rem; }
+#triangle-hidden { cursor:pointer; display:inline-block; }
+#triangle-hidden:hover #tri-hint { color:#c8a040; }
+#tri-dots { font-size:18px; color:#6a5a30; letter-spacing:.1em; display:block; margin-bottom:.35rem; }
+#tri-hint { font-size:12px; color:#7a6a40; letter-spacing:.08em; text-transform:uppercase; font-family:Georgia,serif; font-style:italic; }
+#triangle-text { font-size:30px; color:#c8a040; display:none; }
+#tri-choices { display:none; }
+.pile-row { display:flex; gap:16px; justify-content:center; margin:1.5rem 0; }
+.pile {
+  flex:1; max-width:170px; min-height:100px;
+  border:0.5px solid rgba(200,170,80,.35); border-radius:10px;
+  padding:1rem; cursor:pointer; text-align:center;
+  transition:all .15s; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:5px;
+}
+.pile:hover { background:rgba(200,170,60,.1); border-color:#c8a040; }
+.pile.dim { opacity:.2; pointer-events:none; transition:opacity .3s; }
+.pile-name { font-size:11px; color:#7a6a40; letter-spacing:.1em; text-transform:uppercase; }
+.pile-count { font-size:38px; color:#c8a040; line-height:1; }
+.pile-word { font-size:12px; color:#5a4a28; }
+.sci-lbl { font-family:monospace; font-size:11px; color:#bbb; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.35rem; }
+.sci-card { background:#fff; border:0.5px solid #e0e0e0; border-radius:12px; padding:1.25rem; margin-bottom:.875rem; }
+.sci-num { font-family:monospace; font-size:11px; color:#ccc; text-transform:uppercase; letter-spacing:.08em; margin-bottom:.25rem; }
+.sci-card-title { font-family:monospace; font-size:15px; font-weight:bold; color:#111; margin-bottom:.625rem; }
+.bullets { list-style:none; padding:0; display:flex; flex-direction:column; gap:6px; margin-bottom:.625rem; }
+.bullets li { font-family:monospace; font-size:13px; color:#444; line-height:1.55; padding-left:1.1rem; position:relative; }
+.bullets li::before { content:'→'; position:absolute; left:0; color:#bbb; }
+.ctag { display:inline-block; font-size:10px; background:#f0f0f0; color:#666; padding:1px 6px; border-radius:3px; margin-left:5px; font-family:monospace; vertical-align:middle; }
+.cite-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:.625rem; }
+.cite { font-family:monospace; font-size:11px; color:#888; background:#f5f5f5; padding:2px 8px; border-radius:4px; }
+.cite.hl { color:#1a4f7a; background:#e6eff8; }
+.sci-btn { padding:.75rem 1.4rem; background:#111; color:#fff; border:none; border-radius:8px; cursor:pointer; font-family:monospace; font-size:13px; transition:background .15s; }
+.sci-btn:hover { background:#333; }
+.sci-btn.ghost { background:transparent; color:#111; border:0.5px solid #ccc; }
+.pred-card { background:#faf6eb; border:1px solid #d4c080; border-radius:8px; padding:1.5rem; margin:1.25rem 0; }
+.pred-line {
+  font-family:Georgia,serif; font-size:15px; color:#3a2a0a;
+  line-height:1.8; padding:.5rem 0; border-bottom:0.5px solid #e8d8a0;
+  display:flex; justify-content:space-between; align-items:baseline; gap:1rem;
+}
+.pred-line:last-child { border-bottom:none; font-style:italic; color:#6a5020; }
+.pred-check { font-family:monospace; font-size:12px; color:#2a7a2a; white-space:nowrap; }
+.final-box { border:2px solid #111; border-radius:12px; padding:1.5rem; margin-bottom:1.25rem; }
+.final-big { font-family:monospace; font-size:16px; font-weight:bold; color:#111; line-height:1.65; margin-bottom:.75rem; }
+.final-small { font-family:monospace; font-size:13px; color:#555; line-height:1.7; }
+.interrupt-bar { padding:.6rem 1rem; background:#FCEBEB; border:0.5px solid #F09595; border-radius:6px; margin-bottom:1.25rem; }
+.interrupt-txt { font-family:monospace; font-size:11px; color:#A32D2D; letter-spacing:.1em; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- OPENING -->
+<div class="screen on" id="s-open">
+  <div class="curtain"></div>
+  <div class="stage">
+    <div class="show-label">Welcome to the Magic Show</div>
+    <h1 class="show-title">The Decision Illusionist</h1>
+    <p class="show-sub">a show in three acts</p>
+    <div class="divider"></div>
+    <div class="envelope">
+      <div class="env-seal">✦</div>
+      <div class="env-label">prediction · sealed</div>
+      <div class="env-sub">do not open until the end</div>
+    </div>
+    <p class="stage-p">Tonight you will make three completely free choices.</p>
+    <p class="stage-p" style="font-size:13px;color:#6a5a30;">I have already written down what you will choose.</p>
+  </div>
+  <button class="gold-btn" onclick="go('s-act1')">the show begins →</button>
+</div>
+
+<!-- ACT I -->
+<div class="screen" id="s-act1">
+  <div class="curtain"></div>
+  <div class="stage">
+    <div class="act-badge">act I · the number</div>
+    <h2 class="show-title" style="font-size:26px;">Think of a Number</h2>
+    <div class="divider"></div>
+    <p class="stage-p">Any whole number between <span style="color:#c8a040;">1 and 10</span>.</p>
+    <p class="stage-p" style="font-size:13px;color:#7a6a40;font-style:italic;">Completely your choice. Take your time.</p>
+    <div style="height:.75rem;"></div>
+    <p class="stage-p" style="margin-top:1rem;">I believe you thought of</p>
+    <div id="number-wrap" style="text-align:center;margin:.5rem 0 1.25rem;">
+      <div id="number-hidden" onclick="revealNumber()" style="cursor:pointer;display:inline-block;">
+        <span id="num-dots" style="font-size:18px;color:#6a5a30;letter-spacing:.1em;display:block;margin-bottom:.35rem;">· · · · · · · · · · · · · · ·</span>
+        <span id="num-hint" style="font-size:12px;color:#7a6a40;letter-spacing:.08em;text-transform:uppercase;font-family:Georgia,serif;font-style:italic;">click to reveal</span>
+      </div>
+      <span id="number-text" style="font-size:68px;color:#c8a040;letter-spacing:6px;display:none;">7</span>
+    </div>
+    <div id="num-choices" style="display:none;">
+      <p class="stage-p" style="font-size:14px;">Were you thinking of 7?</p>
+    </div>
+  </div>
+  <div class="choice-row" id="num-choice-row" style="display:none;">
+    <button class="choice-btn" onclick="a1(true)">Yes — it was 7</button>
+    <button class="choice-btn" onclick="a1(false)">No — it wasn't</button>
+  </div>
+</div>
+
+<!-- ACT I REVEAL -->
+<div class="screen" id="s-act1r">
+  <div class="curtain"></div>
+  <div class="stage" style="text-align:center;">
+    <div class="act-badge">act I · revealed</div>
+    <p style="font-size:30px;color:#f0e8d0;margin-bottom:.5rem;" id="a1r-v"></p>
+    <p class="stage-p" style="font-size:14px;" id="a1r-n"></p>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">the science</div>
+    <div class="sci-card-title">Biological rigidity + Fermi estimation</div>
+    <ul class="bullets">
+      <li>The brain has a strict channel capacity of <strong>7 ± 2</strong> alternatives — a mathematical hardware limit, not a preference <span class="ctag">Fermi Questions</span></li>
+      <li>Like Fermi estimation, the brain defaults to the most statistically likely answer given known constraints — 7 is the most cognitively salient number in 1–10 <span class="ctag">Fermi Questions</span></li>
+      <li>Hunger, cortisol, and sleep deprivation measurably shift which option you select — the "choice" is a chemical reaction</li>
+      <li>Harvard Center for Health Decision Science: human behavior itself is studied and predicted scientifically</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">Harvard Center for Health Decision Science</span>
+      <span class="cite">Forbes India</span>
+      <span class="cite">Eagleman Video</span>
+    </div>
+  </div>
+  <button class="sci-btn" onclick="go('s-act2')">continue to act II →</button>
+</div>
+
+<!-- ACT II -->
+<div class="screen" id="s-act2">
+  <div class="curtain"></div>
+  <div class="stage">
+    <div class="act-badge">act II · the shape</div>
+    <h2 class="show-title" style="font-size:26px;">Think of a Shape</h2>
+    <div class="divider"></div>
+    <p class="stage-p" style="font-size:14px;margin-bottom:1.5rem;">Four words. Let your mind respond naturally.</p>
+    <div style="display:flex;flex-direction:column;gap:.875rem;align-items:center;margin-bottom:1.5rem;">
+      <span style="font-size:22px;color:#9a8a60;font-style:italic;">Simple.</span>
+      <span style="font-size:22px;color:#9a8a60;font-style:italic;opacity:0;transition:opacity .4s;" id="w2">Geometric.</span>
+      <span style="font-size:22px;color:#9a8a60;font-style:italic;opacity:0;transition:opacity .4s;" id="w3">Primary.</span>
+      <span style="font-size:22px;color:#9a8a60;font-style:italic;opacity:0;transition:opacity .4s;" id="w4">Vivid.</span>
+    </div>
+    <p class="stage-p" style="font-size:14px;margin-bottom:.75rem;">I see...</p>
+    <div id="triangle-wrap">
+      <div id="triangle-hidden" onclick="revealTriangle()">
+        <span id="tri-dots">· · · · · · · · · · · · · · ·</span>
+        <span id="tri-hint">click to reveal</span>
+      </div>
+      <span id="triangle-text">a red triangle</span>
+    </div>
+    <div id="tri-choices">
+      <p class="stage-p" style="font-size:14px;margin-bottom:0;">Is that what you pictured?</p>
+    </div>
+  </div>
+  <div class="choice-row" id="tri-choice-row" style="display:none;">
+    <button class="choice-btn" onclick="a2(true)">Yes, that's right</button>
+    <button class="choice-btn" onclick="a2(false)">No — something else</button>
+  </div>
+</div>
+
+<!-- ACT II REVEAL -->
+<div class="screen" id="s-act2r">
+  <div class="curtain"></div>
+  <div class="stage" style="text-align:center;">
+    <div class="act-badge">act II · revealed</div>
+    <p style="font-size:30px;color:#f0e8d0;margin-bottom:.5rem;" id="a2r-v"></p>
+    <p class="stage-p" style="font-size:14px;" id="a2r-n"></p>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">the science</div>
+    <div class="sci-card-title">Priming + Error blindness</div>
+    <ul class="bullets">
+      <li><em>"Simple"</em> primes three-sided shapes. <em>"Primary"</em> + <em>"Vivid"</em> tips the scale toward red. Your brain received a behavioral program before you knew a choice was coming <span class="ctag">Priming</span></li>
+      <li>30–40% of Western respondents produce a red triangle from this exact word sequence — a statistically significant, reproducible pattern <span class="ctag">Priming</span></li>
+      <li>You could not detect the priming operating on you — that is error blindness: we cannot feel ourselves being manipulated in real time <span class="ctag">Error Blindness</span></li>
+      <li>Springer (2025): even decisions that feel "intuitive" are explained by precise, quantitative cognitive models — a hunch is a measurable mental calculation</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">Springer Article</span>
+      <span class="cite">Priming</span>
+      <span class="cite">Error Blindness</span>
+    </div>
+  </div>
+  <button class="sci-btn" onclick="go('s-act3')">continue to act III →</button>
+</div>
+
+<!-- ACT III -->
+<div class="screen" id="s-act3">
+  <div class="curtain"></div>
+  <div class="stage">
+    <div class="act-badge">act III · the choice</div>
+    <h2 class="show-title" style="font-size:26px;">Six Cards. Your Decision.</h2>
+    <div class="divider"></div>
+    <p class="stage-p" style="font-size:14px;">One is my prediction. Three rounds of free choices.</p>
+    <div class="pile-row">
+      <div class="pile" id="pile-L" onclick="force('L')">
+        <div class="pile-name">left</div>
+        <div class="pile-count" id="cnt-L">3</div>
+        <div class="pile-word">cards</div>
+      </div>
+      <div class="pile" id="pile-R" onclick="force('R')">
+        <div class="pile-name">right</div>
+        <div class="pile-count" id="cnt-R">3</div>
+        <div class="pile-word">cards</div>
+      </div>
+    </div>
+    <p class="stage-p" style="font-size:15px;" id="force-instruct">Which pile do you feel drawn to?</p>
+    <p style="font-size:12px;color:#5a4a28;text-align:center;font-style:italic;margin-top:.5rem;" id="force-round">round 1 of 3</p>
+  </div>
+</div>
+
+<!-- ACT III RESULT -->
+<div class="screen" id="s-act3r">
+  <div class="curtain"></div>
+  <div class="stage" style="text-align:center;">
+    <div class="act-badge">act III · the surviving card</div>
+    <h2 class="show-title" style="font-size:24px;">One card remains.</h2>
+    <div class="divider"></div>
+    <p style="font-size:60px;color:#c8a040;margin:1rem 0;letter-spacing:4px;">♠ A</p>
+    <p class="stage-p">The Ace of Spades.</p>
+    <p class="stage-p" style="font-size:13px;color:#7a6a40;font-style:italic;">Written in the sealed envelope before the show began.</p>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">the science</div>
+    <div class="sci-card-title">Decision trees + Decision analysis + Payoff matrix</div>
+    <ul class="bullets">
+      <li>The force is an equivoque — a decision tree where every branch leads to the Ace of Spades regardless of which way you choose <span class="ctag">Decision Trees</span></li>
+      <li>Decision analysis: breaking a complex problem into a structured sequence of choices, each with defined outcomes <span class="ctag">Decision Analysis</span></li>
+      <li>A payoff matrix assigns numerical values to each path — the Ace of Spades had an expected value of 1.0 before you clicked anything <span class="ctag">Payoff Matrix</span></li>
+      <li>PNAS · von Winterfeld: if a decision can be modeled mathematically and tested empirically, it belongs to science</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">PNAS · von Winterfeld</span>
+      <span class="cite">Decision Trees</span>
+      <span class="cite">Decision Analysis</span><span class="cite">Payoff Matrix</span>
+    </div>
+  </div>
+  <button class="sci-btn" onclick="openEnvelope()">open the envelope →</button>
+</div>
+
+<!-- PREDICTION REVEAL -->
+<div class="screen" id="s-reveal">
+  <div class="interrupt-bar">
+    <span class="interrupt-txt">the envelope opens</span>
+  </div>
+  <h1 style="font-family:monospace;font-size:21px;font-weight:bold;color:#111;margin-bottom:.75rem;">Written before you made a single choice.</h1>
+  <div class="pred-card">
+    <div class="pred-line">
+      <span>You will be drawn to the number 7</span>
+      <span class="pred-check" id="p1c"></span>
+    </div>
+    <div class="pred-line">
+      <span>You will picture a red triangle</span>
+      <span class="pred-check" id="p2c"></span>
+    </div>
+    <div class="pred-line">
+      <span>Your choices will produce the Ace of Spades</span>
+      <span class="pred-check">✓ confirmed</span>
+    </div>
+    <div class="pred-line">None of this was magic. All of it was science.</div>
+  </div>
+  <button class="sci-btn" onclick="go('s-science')">the scientific case →</button>
+</div>
+
+<!-- FOUR PILLARS -->
+<div class="screen" id="s-science">
+  <div class="sci-lbl">the scientific case</div>
+  <h1 style="font-family:monospace;font-size:21px;font-weight:bold;color:#111;margin-bottom:.75rem;">Decision making is a science.</h1>
+  <div class="sci-card">
+    <div class="sci-num">pillar 01</div>
+    <div class="sci-card-title">The algorithmic nature of choice</div>
+    <ul class="bullets">
+      <li>Decision analysis: choices can be broken into structured steps — gather evidence, evaluate probabilities, weigh outcomes, account for uncertainty <span class="ctag">Decision Analysis</span></li>
+      <li>Decision trees produce the same result for the same inputs — art changes with mood, science stays stable with data <span class="ctag">Decision Trees</span></li>
+      <li>A payoff matrix turns a "gut feeling" into a calculated experiment — it assigns numerical values to risk and reward <span class="ctag">Payoff Matrix</span></li>
+      <li>Fermi estimation quantifies uncertainty — reasoning from known constraints to a calibrated answer instead of saying "I don't know" <span class="ctag">Fermi Questions</span></li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">PNAS · von Winterfeld</span>
+      <span class="cite hl">Harvard Center for Health Decision Science</span>
+      <span class="cite">Decision Analysis</span><span class="cite">Decision Trees</span><span class="cite">Payoff Matrix</span><span class="cite">Fermi Questions</span>
+    </div>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">pillar 02</div>
+    <div class="sci-card-title">Biological rigidity: the hardwired brain</div>
+    <ul class="bullets">
+      <li>7 ± 2 channel capacity: a mathematical hardware limit — we process choices within physical constraints we did not design <span class="ctag">Fermi Questions</span></li>
+      <li>Striatum + basal ganglia: decisions have a physical address in the brain — anatomy, not magic</li>
+      <li>Chemical states (hunger, sleep, cortisol) measurably shift which option you select — the choice is a chemical reaction, not an artistic expression</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">Harvard Center for Health Decision Science</span>
+      <span class="cite">Forbes India</span><span class="cite">Eagleman Video</span>
+    </div>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">pillar 03</div>
+    <div class="sci-card-title">Priming + error blindness: the end of "artistic" bias</div>
+    <ul class="bullets">
+      <li>Priming programs decisions before you are aware a choice is approaching — what feels like creative freedom is a behavioral output <span class="ctag">Priming</span></li>
+      <li>Error blindness: we cannot feel ourselves being wrong or manipulated in real time <span class="ctag">Error Blindness</span></li>
+      <li>A magician exploits these flaws. A scientist names them, measures them, and gives us tools to correct them <span class="ctag">Priming</span><span class="ctag">Error Blindness</span></li>
+      <li>Springer (2025): even purely intuitive decisions are accounted for by the same quantitative cognitive process model — a hunch is a measurable calculation</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">Springer Article</span>
+      <span class="cite">Priming</span><span class="cite">Error Blindness</span>
+    </div>
+  </div>
+  <div class="sci-card">
+    <div class="sci-num">pillar 04</div>
+    <div class="sci-card-title">Decision quality as an engineering standard</div>
+    <ul class="bullets">
+      <li>A good decision is defined by the process, not the outcome — science judges by accuracy and efficiency, both measurable</li>
+      <li>Lost at Sea: systematic group reasoning beat individual gut instinct — measurably, against expert benchmarks</li>
+      <li>PNAS · von Winterfeld: art may guide what we value, but science structures how choices are evaluated — intuition and emotion are inputs, not replacements for analysis</li>
+    </ul>
+    <div class="cite-row">
+      <span class="cite hl">PNAS · von Winterfeld</span>
+      <span class="cite">Decision quality module · Lost at Sea</span>
+    </div>
+  </div>
+  <button class="sci-btn" onclick="go('s-curtain')">final curtain →</button>
+</div>
+
+<!-- CURTAIN CALL -->
+<div class="screen" id="s-curtain">
+  <div class="final-box">
+    <p class="final-big">Magic looks like art.<br>So does decision making.<br>Both are science with better marketing.</p>
+    <p class="final-small">Every illusion tonight had a mechanism. Every "free choice" had a predetermined destination.<br><br>If decision making were truly art — none of the tricks would have worked.<br><br>They all worked.</p>
+  </div>
+  <div class="sci-card">
+    <div class="sci-lbl">the real prediction</div>
+    <p style="font-family:monospace;font-size:15px;color:#111;font-weight:bold;line-height:1.6;margin:0;">You are more convinced that decision making is a science now than when the curtain rose.<br><br><span style="font-weight:normal;font-size:13px;color:#555;">A magician could not have guaranteed that. The research could — and did.</span></p>
+  </div>
+  <button class="sci-btn ghost" style="margin-top:1rem;" onclick="restart()">run again</button>
+</div>
+
+</div>
+<script>
+let a1ok=false, a2ok=false;
+
+function revealNumber(){
+  document.getElementById('number-hidden').style.display='none';
+  document.getElementById('number-text').style.display='block';
+  document.getElementById('num-choices').style.display='block';
+  document.getElementById('num-choice-row').style.display='flex';
+}
+
+function revealTriangle(){
+  document.getElementById('triangle-hidden').style.display='none';
+  document.getElementById('triangle-text').style.display='block';
+  document.getElementById('tri-choices').style.display='block';
+  document.getElementById('tri-choice-row').style.display='flex';
+}
+
+function a1(ok){
+  a1ok=ok;
+  document.getElementById('a1r-v').textContent=ok?'Correct.':'You resisted.';
+  document.getElementById('a1r-n').textContent=ok
+    ?'You thought of 7 — exactly as predicted. About 1 in 3 people do.'
+    :'You chose something else. ~35% still choose 7. Your deviation is also data.';
+  sciMode(); go('s-act1r');
+}
+
+function showWords(){
+  [['w2',900],['w3',1800],['w4',2700]].forEach(([id,ms])=>{
+    setTimeout(()=>{ const e=document.getElementById(id); if(e) e.style.opacity='1'; },ms);
+  });
+}
+function a2(ok){
+  a2ok=ok;
+  document.getElementById('a2r-v').textContent=ok?'A red triangle.':'Something else.';
+  document.getElementById('a2r-n').textContent=ok
+    ?'The priming sequence worked. You pictured exactly what was programmed.'
+    :'The words still narrowed your decision space — priming operated even if the specific output differed.';
+  go('s-act2r');
+}
+
+const FC=[{lc:3,rc:3,tR:true},{lc:1,rc:2,tR:true},{lc:1,rc:1,tR:false}];
+const INS=['Which pile do you feel drawn to?','One more. Trust your instinct.','Final round — one card each side.'];
+const RDS=['round 1 of 3','round 2 of 3','round 3 of 3 — final choice'];
+let fStep=0;
+function force(side){
+  const cfg=FC[fStep]; fStep++;
+  if(fStep>=FC.length){ go('s-act3r'); return; }
+  const nx=FC[fStep];
+  document.getElementById('cnt-L').textContent=nx.lc;
+  document.getElementById('cnt-R').textContent=nx.rc;
+  document.getElementById('force-instruct').textContent=INS[fStep];
+  document.getElementById('force-round').textContent=RDS[fStep];
+  const pickedTarget=(side==='R')===cfg.tR;
+  const discardSide=pickedTarget?(side==='L'?'R':'L'):side;
+  const el=document.getElementById('pile-'+discardSide);
+  if(el){ el.classList.add('dim'); setTimeout(()=>el.classList.remove('dim'),500); }
+}
+
+function openEnvelope(){
+  document.getElementById('p1c').textContent=a1ok?'✓ confirmed':'✓ pattern confirmed';
+  document.getElementById('p2c').textContent=a2ok?'✓ confirmed':'✓ priming confirmed';
+  sciMode(); go('s-reveal');
+}
+
+function sciMode(){ document.body.classList.add('sci'); }
+const DARK=['s-open','s-act1','s-act2','s-act3'];
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  if(DARK.includes(id)) document.body.classList.remove('sci'); else sciMode();
+  if(id==='s-act2') showWords();
+  window.scrollTo(0,0);
+}
+function restart(){
+  a1ok=false; a2ok=false; fStep=0;
+  document.getElementById('cnt-L').textContent=3;
+  document.getElementById('cnt-R').textContent=3;
+  document.getElementById('force-instruct').textContent=INS[0];
+  document.getElementById('force-round').textContent=RDS[0];
+  ['w2','w3','w4'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.opacity='0'; });
+  ['pile-L','pile-R'].forEach(id=>document.getElementById(id).classList.remove('dim'));
+  document.getElementById('number-hidden').style.display='block';
+  document.getElementById('number-text').style.display='none';
+  document.getElementById('num-choices').style.display='none';
+  document.getElementById('num-choice-row').style.display='none';
+  document.getElementById('triangle-hidden').style.display='block';
+  document.getElementById('triangle-text').style.display='none';
+  document.getElementById('tri-choices').style.display='none';
+  document.getElementById('tri-choice-row').style.display='none';
+  document.body.classList.remove('sci');
+  go('s-open');
+}
+</script>
+</body>
+</html>
